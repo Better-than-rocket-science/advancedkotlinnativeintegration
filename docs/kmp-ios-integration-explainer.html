@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KMP-iOS Integration: Beyond the Umbrella Framework</title>
+<style>
+  :root {
+    --bg: #fafaf7;
+    --fg: #1a1a1a;
+    --muted: #555;
+    --rule: #d8d4c4;
+    --code-bg: #f0eee6;
+    --code-border: #d8d4c4;
+    --kotlin: #3b82f6;
+    --swift: #f97316;
+    --grey: #9ca3af;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --tip-bg: #ecfdf5;
+    --tip-border: #22c55e;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+    --note-bg: #f3f4f6;
+    --note-border: #9ca3af;
+  }
+  html { background: var(--bg); }
+  body {
+    color: var(--fg);
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 24px 96px;
+    font-size: 16px;
+  }
+  h1 { font-size: 2em; line-height: 1.25; margin: 0 0 0.4em; }
+  h2 { font-size: 1.45em; margin: 2em 0 0.6em; border-bottom: 1px solid var(--rule); padding-bottom: 0.2em; }
+  h3 { font-size: 1.15em; margin: 1.6em 0 0.4em; }
+  h4 { font-size: 1em; margin: 1.2em 0 0.3em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  p, ul, ol, dl { margin: 0.6em 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 2em 0; }
+  a { color: #1d4ed8; }
+  code, pre, .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 0.9em;
+  }
+  p code, li code, td code {
+    background: var(--code-bg);
+    padding: 0.05em 0.35em;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-left: 3px solid var(--grey);
+    border-radius: 4px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 0.8em 0;
+    line-height: 1.45;
+  }
+  pre.kotlin { border-left-color: var(--kotlin); }
+  pre.swift  { border-left-color: var(--swift); }
+  pre.kts    { border-left-color: var(--grey); }
+  pre code { background: none; padding: 0; }
+  .filename {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    color: var(--muted);
+    margin: 1em 0 0.2em;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1em 0;
+    font-size: 0.95em;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--rule);
+  }
+  th {
+    background: var(--code-bg);
+    font-weight: 600;
+  }
+  tbody tr:nth-child(even) td { background: #f5f3eb; }
+  tr.highlight td { background: #ecfdf5 !important; font-weight: 600; }
+  blockquote.tip, blockquote.warn, blockquote.note {
+    margin: 1em 0;
+    padding: 10px 14px;
+    border-left: 4px solid var(--note-border);
+    background: var(--note-bg);
+    border-radius: 0 4px 4px 0;
+  }
+  blockquote.tip  { border-left-color: var(--tip-border);  background: var(--tip-bg);  }
+  blockquote.warn { border-left-color: var(--warn-border); background: var(--warn-bg); }
+  blockquote p:first-child { margin-top: 0; }
+  blockquote p:last-child  { margin-bottom: 0; }
+  figure {
+    margin: 1.4em 0;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+  }
+  figcaption {
+    margin-top: 0.5em;
+    font-size: 0.9em;
+    color: var(--muted);
+    font-style: italic;
+    text-align: center;
+  }
+  svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  dl.glossary dt { font-weight: 600; margin-top: 0.6em; }
+  dl.glossary dd { margin: 0 0 0.2em 0; color: #333; }
+  ul.toc { list-style: none; padding-left: 0; columns: 2; column-gap: 24px; }
+  ul.toc li { break-inside: avoid; margin: 0.2em 0; font-size: 0.95em; }
+  .pill {
+    display: inline-block;
+    font-size: 0.78em;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--code-bg);
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .pill.kotlin { background: #dbeafe; color: #1e40af; }
+  .pill.swift  { background: #ffedd5; color: #9a3412; }
+  .pill.gradle { background: #e5e7eb; color: #374151; }
+  .lede {
+    font-size: 1.05em;
+    color: #222;
+    border-left: 3px solid var(--kotlin);
+    padding-left: 14px;
+    margin: 1em 0 1.4em;
+  }
+  .two-col {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 1em 0;
+  }
+  .two-col > div {
+    flex: 1 1 320px;
+    padding: 12px 14px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: #fff;
+  }
+  .two-col h4 { margin-top: 0; color: var(--fg); text-transform: none; letter-spacing: 0; font-size: 1em; }
+  @media print {
+    body { max-width: none; padding: 16px; font-size: 11pt; }
+    pre, figure, table { page-break-inside: avoid; }
+    pre, blockquote, figure, table th, table td { background: #fff !important; }
+    a { color: inherit; text-decoration: none; }
+  }
+  @media (max-width: 600px) {
+    body { padding: 16px 12px 64px; font-size: 15px; }
+    ul.toc { columns: 1; }
+  }
+</style>
+</head>
+<body>
+
+<h1>KMP-iOS Integration: Beyond the Umbrella Framework</h1>
+
+<p class="lede">
+This is a walkthrough of an alternative to the classic Kotlin Multiplatform "umbrella framework with <code>export(project(...))</code>" pattern.
+The repository it accompanies keeps a single umbrella framework as the only thing the iOS app embeds, but the umbrella no longer contains any <code>export()</code> directive.
+Instead, each module declares its public iOS surface explicitly via a dummy Kotlin function plus Swift <code>typealias</code> files that are compiled into the framework.
+</p>
+
+<h4>Contents</h4>
+<ul class="toc">
+  <li><a href="#audience">1. Audience &amp; reading paths</a></li>
+  <li><a href="#glossary-ios">2. iOS-side glossary</a></li>
+  <li><a href="#glossary-kmp">3. KMP-side glossary</a></li>
+  <li><a href="#layout">4. The running example</a></li>
+  <li><a href="#problem">5. The problem the pattern solves</a></li>
+  <li><a href="#mechanics">6. The new approach: mechanics</a></li>
+  <li><a href="#per-module">7. Per-module export sub-builds</a></li>
+  <li><a href="#ios-side">8. What the iOS side looks like</a></li>
+  <li><a href="#compare">9. Classic vs typealias: comparison</a></li>
+  <li><a href="#proscons">10. Pros and cons</a></li>
+  <li><a href="#branches">11. Branch comparison: master vs simple</a></li>
+  <li><a href="#skie">12. Without SKIE? And Swift Export?</a></li>
+  <li><a href="#migration">13. Migration path</a></li>
+  <li><a href="#pitfalls">14. Pitfalls &amp; FAQ</a></li>
+  <li><a href="#choose">15. When to choose which</a></li>
+</ul>
+
+<hr>
+
+<h2 id="audience">1. Audience &amp; reading paths</h2>
+<p>This document is written for two groups at once:</p>
+<ul>
+  <li><strong>KMP / Android developers</strong> who have not built for iOS. Read the <a href="#glossary-ios">iOS-side glossary</a> first, then continue linearly. <code>.framework</code>, "Swift module", and "linker dead-code stripping" are the key terms you will need.</li>
+  <li><strong>iOS developers</strong> who have never seen a KMP build. Read the <a href="#glossary-kmp">KMP-side glossary</a> first. Gradle, <code>commonMain</code>, <code>api</code> vs <code>implementation</code>, and the <code>export(project(...))</code> directive are the key terms.</li>
+</ul>
+<p>Both paths converge at section&nbsp;4. The running example is intentionally tiny: three KMP modules, three Kotlin classes (<code>Producer</code>, <code>Consumer</code>, <code>C</code>), one umbrella framework, three parallel Swift modules.</p>
+
+<h2 id="glossary-ios">2. iOS-side glossary <span class="pill swift">for KMP devs</span></h2>
+<dl class="glossary">
+  <dt><code>.framework</code></dt>
+  <dd>Apple's bundle format for a shippable library. A directory tree containing a binary, headers, a module map and an <code>Info.plist</code>. Linked at build time, loaded at runtime. The iOS app "embeds &amp; signs" each framework it ships with.</dd>
+  <dt>Swift module</dt>
+  <dd>The unit Swift imports with <code>import Foo</code>. A framework normally exposes exactly one Swift module of the same name as the framework.</dd>
+  <dt>Linker / dead-code stripping</dt>
+  <dd>The iOS linker drops symbols that are not reachable from a framework's public API. This is the reason "force these symbols to be kept" tricks exist at all.</dd>
+  <dt><code>@preconcurrency</code></dt>
+  <dd>A Swift import attribute that suppresses <code>Sendable</code> / concurrency warnings from a module that was not built against Swift 6's strict concurrency model. Kotlin/Native frameworks fall in that category today.</dd>
+  <dt><code>typealias</code></dt>
+  <dd>Swift's name-aliasing keyword. <code>public typealias Foo = Bar</code> exports <code>Foo</code> as a publicly visible synonym for <code>Bar</code>.</dd>
+  <dt>Xcode "Embed &amp; Sign"</dt>
+  <dd>The build phase that copies a dynamic framework into the app bundle and re-signs it with the app's certificate.</dd>
+</dl>
+
+<h2 id="glossary-kmp">3. KMP-side glossary <span class="pill kotlin">for iOS devs</span></h2>
+<dl class="glossary">
+  <dt>Kotlin Multiplatform (KMP)</dt>
+  <dd>Kotlin compiled for multiple targets from a shared source set. The conventional layout splits sources into <code>commonMain</code> (target-independent), <code>iosMain</code>, <code>androidMain</code>, etc.</dd>
+  <dt>Kotlin/Native (K/N)</dt>
+  <dd>The LLVM-based Kotlin backend that compiles Kotlin to native binaries. For iOS targets it produces a real <code>.framework</code>.</dd>
+  <dt>Gradle module / subproject</dt>
+  <dd>A unit of build inside a Gradle root project. Listed in <code>settings.gradle.kts</code>. In this repo: <code>:kmp-a</code>, <code>:kmp-b</code>, <code>:kmp-c</code>, <code>:umbrella</code>.</dd>
+  <dt><code>api</code> vs <code>implementation</code></dt>
+  <dd>Gradle dependency scopes. <code>api</code> re-exposes the dependency's compile-time API to downstream consumers. <code>implementation</code> hides it. For framework producers, <code>api</code> is normally required if you want the dependency's classes to be visible in the produced framework.</dd>
+  <dt><code>binaries.framework { ... }</code></dt>
+  <dd>The Kotlin/Native DSL block that declares a framework output. <code>baseName</code> sets the framework name; <code>isStatic</code> toggles dynamic vs static.</dd>
+  <dt><code>export(project(...))</code></dt>
+  <dd>Tells Kotlin/Native to include another KMP module's <em>public</em> classes in this framework's Objective-C / Swift API surface. Without it, the dependency's classes are linked but not exposed to Swift.</dd>
+  <dt>SKIE</dt>
+  <dd>A Kotlin compiler plugin from Touchlab that improves the Swift API produced by Kotlin/Native (sealed-class bridging, suspend-function bridging, default arguments). Importantly for this pattern, SKIE also compiles <code>.swift</code> files located in a Kotlin source set <em>into</em> the produced framework.</dd>
+  <dt>Composite build / <code>includeBuild</code></dt>
+  <dd>Gradle's mechanism for stitching independent builds together at the build-graph level. Each <code>/export/</code> sub-build in this repo is a self-contained Gradle build that the parent or sibling builds pull in via <code>includeBuild("...")</code>.</dd>
+</dl>
+
+<h2 id="layout">4. The running example</h2>
+<p>The repository contains four Kotlin modules and one iOS app:</p>
+<ul>
+  <li><code>:kmp-c</code> — defines <code>class C(val name: String)</code>. No dependencies.</li>
+  <li><code>:kmp-a</code> — defines <code>Producer.produceC(): C</code>. Depends on <code>:kmp-c</code> via <code>api(...)</code>.</li>
+  <li><code>:kmp-b</code> — defines <code>Consumer.consumeC(c: C)</code>. Depends on <code>:kmp-c</code> via <code>api(...)</code>.</li>
+  <li><code>:umbrella</code> — produces <code>SharedKit.framework</code>, the single framework the iOS app embeds.</li>
+  <li><code>kmp-{a,b,c}/export/</code> — three sibling Gradle composite builds, each producing their own tiny <code>SharedKit.framework</code> used only to compile a parallel native-Swift module in Xcode (<code>NativeA</code>, <code>NativeB</code>, <code>NativeC</code>).</li>
+</ul>
+
+<p>The Kotlin classes themselves are intentionally trivial:</p>
+
+<div class="filename">kmp-c/src/commonMain/kotlin/com/tadeaskriz/akni/C.kt</div>
+<pre class="kotlin"><code>package com.tadeaskriz.akni
+
+class C(val name: String) {
+    fun greet() {
+        println("Hello $name")
+    }
+}</code></pre>
+
+<div class="filename">kmp-a/src/commonMain/kotlin/com/tadeaskriz/akni/Producer.kt</div>
+<pre class="kotlin"><code>package com.tadeaskriz.akni
+
+class Producer {
+    fun produceC(): C {
+        return C("I'm A")
+    }
+}</code></pre>
+
+<div class="filename">kmp-b/src/commonMain/kotlin/com/tadeaskriz/akni/Consumer.kt</div>
+<pre class="kotlin"><code>package com.tadeaskriz.akni
+
+class Consumer {
+    fun consumeC(c: C) {
+        c.greet()
+    }
+}</code></pre>
+
+<figure>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" role="img" aria-labelledby="d1-title d1-desc">
+    <title id="d1-title">Repository and build layout</title>
+    <desc id="d1-desc">Three Kotlin modules feed an umbrella framework and three per-module export frameworks; all four frameworks are embedded into the iOS app.</desc>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+      </marker>
+    </defs>
+    <!-- Column headers -->
+    <text x="115" y="22" text-anchor="middle" font-size="12" fill="#555" font-family="sans-serif">Kotlin modules</text>
+    <text x="410" y="22" text-anchor="middle" font-size="12" fill="#555" font-family="sans-serif">Build outputs (frameworks)</text>
+    <text x="720" y="22" text-anchor="middle" font-size="12" fill="#555" font-family="sans-serif">iOS app</text>
+
+    <!-- Kotlin modules (left column) -->
+    <g font-family="ui-monospace, Menlo, monospace" font-size="13">
+      <rect x="40" y="40" width="150" height="44" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="115" y="66" text-anchor="middle">:kmp-a (Producer)</text>
+      <rect x="40" y="100" width="150" height="44" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="115" y="126" text-anchor="middle">:kmp-b (Consumer)</text>
+      <rect x="40" y="240" width="150" height="44" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="115" y="266" text-anchor="middle">:kmp-c (C)</text>
+    </g>
+    <!-- api arrows kmp-a/b -> kmp-c -->
+    <path d="M115,84 C 30,160 30,220 115,240" fill="none" stroke="#3b82f6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+    <path d="M115,144 C 30,180 30,220 115,240" fill="none" stroke="#3b82f6" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+    <text x="14" y="200" font-size="11" fill="#3b82f6" font-family="sans-serif">api</text>
+
+    <!-- Build outputs (middle column) -->
+    <g font-family="ui-monospace, Menlo, monospace" font-size="12">
+      <rect x="320" y="40" width="200" height="44" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="420" y="60" text-anchor="middle">SharedKit.framework</text>
+      <text x="420" y="76" text-anchor="middle" fill="#555">(umbrella)</text>
+
+      <rect x="320" y="100" width="200" height="44" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="420" y="120" text-anchor="middle">SharedKit.framework</text>
+      <text x="420" y="136" text-anchor="middle" fill="#555">(kmp-a/export → NativeA)</text>
+
+      <rect x="320" y="160" width="200" height="44" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="420" y="180" text-anchor="middle">SharedKit.framework</text>
+      <text x="420" y="196" text-anchor="middle" fill="#555">(kmp-b/export → NativeB)</text>
+
+      <rect x="320" y="220" width="200" height="44" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="420" y="240" text-anchor="middle">SharedKit.framework</text>
+      <text x="420" y="256" text-anchor="middle" fill="#555">(kmp-c/export → NativeC)</text>
+    </g>
+
+    <!-- Kotlin module arrows -> umbrella + exports -->
+    <path d="M190,62 L320,62" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <path d="M190,122 L320,68" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <path d="M190,262 L320,76" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <text x="245" y="45" font-size="10" fill="#555" font-family="sans-serif">implementation</text>
+
+    <path d="M190,76 L320,122" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <path d="M190,260 L320,134" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M190,136 L320,182" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <path d="M190,270 L320,194" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+
+    <path d="M190,280 L320,240" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+
+    <!-- iOS app (right column) -->
+    <g font-family="ui-monospace, Menlo, monospace" font-size="12">
+      <rect x="620" y="60" width="180" height="220" rx="8" fill="#ffedd5" stroke="#f97316"/>
+      <text x="710" y="84" text-anchor="middle" font-size="14" font-weight="bold" fill="#9a3412">iosApp</text>
+      <rect x="640" y="100" width="140" height="28" rx="14" fill="#fff" stroke="#f97316"/>
+      <text x="710" y="118" text-anchor="middle">SharedKit</text>
+      <rect x="640" y="140" width="140" height="28" rx="14" fill="#fff" stroke="#f97316"/>
+      <text x="710" y="158" text-anchor="middle">NativeA</text>
+      <rect x="640" y="180" width="140" height="28" rx="14" fill="#fff" stroke="#f97316"/>
+      <text x="710" y="198" text-anchor="middle">NativeB</text>
+      <rect x="640" y="220" width="140" height="28" rx="14" fill="#fff" stroke="#f97316"/>
+      <text x="710" y="238" text-anchor="middle">NativeC</text>
+    </g>
+
+    <!-- arrows framework -> app pills -->
+    <path d="M520,62 L640,114" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <path d="M520,122 L640,154" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <path d="M520,182 L640,194" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <path d="M520,242 L640,234" stroke="#555" fill="none" marker-end="url(#arrow)"/>
+    <text x="560" y="100" font-size="10" fill="#555" font-family="sans-serif">embed &amp; sign</text>
+
+    <!-- legend -->
+    <g font-family="sans-serif" font-size="11" fill="#555">
+      <rect x="40" y="310" width="14" height="14" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="60" y="322">Kotlin module</text>
+      <rect x="170" y="310" width="14" height="14" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="190" y="322">Framework</text>
+      <rect x="280" y="310" width="14" height="14" fill="#ffedd5" stroke="#f97316"/>
+      <text x="300" y="322">iOS land</text>
+      <line x1="400" y1="318" x2="430" y2="318" stroke="#3b82f6" stroke-dasharray="4 3"/>
+      <text x="438" y="322">Gradle api dep</text>
+      <line x1="540" y1="318" x2="570" y2="318" stroke="#555" marker-end="url(#arrow)"/>
+      <text x="578" y="322">build/embed</text>
+    </g>
+  </svg>
+  <figcaption>Diagram&nbsp;1 — Repo &amp; build layout. Three Kotlin modules feed the umbrella; each module also has its own <code>/export/</code> composite build that produces a small framework consumed only by a parallel Swift module in Xcode.</figcaption>
+</figure>
+
+<h2 id="problem">5. The problem the pattern solves</h2>
+<p>Two facts drive everything that follows.</p>
+<ol>
+  <li><strong>Kotlin/Native auto-generates Swift class names.</strong> When a single framework contains classes from multiple producing Kotlin modules, K/N adds a prefix derived from the Gradle subproject name to avoid collisions. With three modules <code>:kmp-a</code>, <code>:kmp-b</code>, <code>:kmp-c</code> in one framework, Swift sees <code>Kmp_aProducer</code>, <code>Kmp_bConsumer</code>, <code>Kmp_cC</code> — not <code>Producer</code>, <code>Consumer</code>, <code>C</code>. Worse, the prefix is hostage to the Gradle subproject name: rename <code>:kmp-a</code> to <code>:akni-network</code> and every Swift call site has to change.</li>
+  <li><strong>The classic <code>export(project(...))</code> approach is verbose and leaky.</strong> Every framework producer that wants a dependency's classes visible to Swift has to use <code>api(...)</code> <em>and</em> repeat the <code>export(project(...))</code> line for every directly- <em>and</em> transitively-exported module. There is no fine-grained control: it's whole modules or nothing.</li>
+</ol>
+
+<h2 id="mechanics">6. The new approach: mechanics</h2>
+<p>The umbrella module has three pieces. Each is small; together they replace what <code>export(project(...))</code> used to do, with finer control and visible-in-source intent.</p>
+
+<h3>(a) The umbrella Gradle script — no <code>export()</code> anywhere</h3>
+<div class="filename">umbrella/build.gradle.kts</div>
+<pre class="kts"><code>plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.skie)
+}
+
+kotlin {
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64()
+    ).forEach { iosTarget -&gt;
+        iosTarget.binaries.framework {
+            baseName = "SharedKit"
+            isStatic = false
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":kmp-a"))
+            implementation(project(":kmp-b"))
+            implementation(project(":kmp-c"))
+        }
+    }
+}</code></pre>
+<p>Two things to notice: the dependencies use <code>implementation</code> (not <code>api</code>), and the <code>binaries.framework</code> block has no <code>export(project(...))</code> lines. Out of the box this would produce a framework with the three modules linked in but no Kotlin classes visible to Swift. The next two pieces fix that.</p>
+
+<h3>(b) <code>Exports.kt</code> — a dummy function that names the public surface</h3>
+<div class="filename">umbrella/src/iosMain/kotlin/Exports.kt</div>
+<pre class="kotlin"><code>import com.tadeaskriz.akni.C
+import com.tadeaskriz.akni.Consumer
+import com.tadeaskriz.akni.Producer
+
+fun __exportSymbols(
+    // used declarations from "kmp-a"
+    producer: Producer,
+
+    // used declarations from "kmp-b"
+    consumer: Consumer,
+
+    // used declarations from "kmp-c"
+    c: C,
+) {}</code></pre>
+<p>The function is never called. Its only job is to mention each type as a parameter. Because the function is a publicly visible top-level Kotlin/Native declaration, the K/N compiler treats its signature types as roots for the Objective-C bridge and emits them into the produced framework's Swift API. This is what <code>export(project(...))</code> used to do, only now it's a per-class opt-in stated in Kotlin source.</p>
+<blockquote class="note">
+  <p>For Android devs: think of it as the K/N equivalent of a ProGuard <code>-keep</code> rule, only spelled in Kotlin instead of in a config file. For iOS devs: it's the moral equivalent of <code>@objc</code> annotations marking specific classes as bridged, except K/N requires a hand-written "root" function rather than per-class annotations.</p>
+</blockquote>
+
+<h3>(c) <code>Typealiases.swift</code> — clean Swift names</h3>
+<div class="filename">umbrella/src/iosMain/swift/Typealiases.swift</div>
+<pre class="swift"><code>// Declarations from "kmp-a"
+public typealias Producer = Kmp_aProducer
+
+// Declarations from "kmp-b"
+public typealias Consumer = Kmp_bConsumer
+
+// Declarations from "kmp-c"
+public typealias C = Kmp_cC</code></pre>
+<p>This file is a <em>Swift</em> file sitting inside a <em>Kotlin</em> source set (<code>iosMain/swift/</code>). The SKIE plugin picks it up and compiles it into the produced framework's Swift module alongside the K/N-generated bindings. After compilation, Swift callers see <code>Producer</code> as a publicly visible synonym for the prefixed <code>Kmp_aProducer</code> — and the prefix is invisible from the call site forever after.</p>
+
+<figure>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" role="img" aria-labelledby="d2-title d2-desc">
+    <title id="d2-title">Symbol-export mechanism</title>
+    <desc id="d2-desc">Kotlin module, Exports.kt and Typealiases.swift feed the Kotlin/Native compiler, which produces a framework with two layers: the K/N-generated prefixed classes and the Swift typealias overlay. Swift callers use the clean names.</desc>
+    <defs>
+      <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+      </marker>
+    </defs>
+    <g font-family="ui-monospace, Menlo, monospace" font-size="12">
+      <!-- Top tier: source artefacts -->
+      <rect x="40" y="30" width="220" height="80" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="150" y="52" text-anchor="middle" font-weight="bold">:kmp-a</text>
+      <text x="150" y="74" text-anchor="middle">class Producer {</text>
+      <text x="150" y="90" text-anchor="middle">  fun produceC(): C</text>
+      <text x="150" y="106" text-anchor="middle">}</text>
+
+      <rect x="300" y="30" width="220" height="80" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="410" y="52" text-anchor="middle" font-weight="bold">Exports.kt</text>
+      <text x="410" y="74" text-anchor="middle">fun __exportSymbols(</text>
+      <text x="410" y="90" text-anchor="middle">  producer: Producer</text>
+      <text x="410" y="106" text-anchor="middle">) {}</text>
+
+      <rect x="560" y="30" width="220" height="80" rx="6" fill="#ffedd5" stroke="#f97316"/>
+      <text x="670" y="52" text-anchor="middle" font-weight="bold">Typealiases.swift</text>
+      <text x="670" y="74" text-anchor="middle">public typealias Producer</text>
+      <text x="670" y="90" text-anchor="middle">  = Kmp_aProducer</text>
+
+      <!-- Compiler node -->
+      <rect x="280" y="160" width="260" height="44" rx="6" fill="#e5e7eb" stroke="#374151"/>
+      <text x="410" y="186" text-anchor="middle" font-weight="bold">Kotlin/Native + SKIE compiler</text>
+
+      <!-- arrows top tier -> compiler -->
+      <path d="M150,110 L350,160" stroke="#555" fill="none" marker-end="url(#arrow2)"/>
+      <path d="M410,110 L410,160" stroke="#555" fill="none" marker-end="url(#arrow2)"/>
+      <path d="M670,110 L470,160" stroke="#555" fill="none" marker-end="url(#arrow2)"/>
+
+      <!-- Framework box -->
+      <rect x="100" y="240" width="620" height="120" rx="8" fill="#fff" stroke="#374151"/>
+      <text x="120" y="260" font-weight="bold" fill="#374151" font-family="sans-serif" font-size="13">SharedKit.framework</text>
+
+      <!-- inner layers -->
+      <rect x="120" y="280" width="580" height="32" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="135" y="300" font-size="11" fill="#555">K/N-generated bridge:</text>
+      <text x="280" y="300">Kmp_aProducer · Kmp_bConsumer · Kmp_cC</text>
+
+      <rect x="120" y="320" width="580" height="32" fill="#ffedd5" stroke="#f97316"/>
+      <text x="135" y="340" font-size="11" fill="#9a3412">Swift overlay (typealiases):</text>
+      <text x="290" y="340">Producer · Consumer · C</text>
+
+      <!-- arrow compiler -> framework -->
+      <path d="M410,204 L410,240" stroke="#555" fill="none" marker-end="url(#arrow2)"/>
+
+      <!-- Swift caller -->
+      <rect x="280" y="395" width="260" height="44" rx="6" fill="#dcfce7" stroke="#22c55e"/>
+      <text x="410" y="421" text-anchor="middle">Producer().produceC()  ✓</text>
+
+      <path d="M410,360 L410,395" stroke="#555" fill="none" marker-end="url(#arrow2)"/>
+    </g>
+  </svg>
+  <figcaption>Diagram&nbsp;2 — Symbol-export mechanism. The Kotlin module, <code>Exports.kt</code> and <code>Typealiases.swift</code> feed the K/N+SKIE compiler. The resulting framework contains both the prefixed bridge classes and a Swift overlay that renames them. Swift callers only ever see the clean names.</figcaption>
+</figure>
+
+<h2 id="per-module">7. Per-module export sub-builds</h2>
+<p>The umbrella provides one clean Swift surface for the whole app. But the iOS project here also has three parallel Swift modules — <code>NativeA</code>, <code>NativeB</code>, <code>NativeC</code> — that wrap or extend the corresponding Kotlin modules. Each of those Swift modules needs to compile against a framework that exposes only its module's classes (plus any <code>api</code> transitive dependencies), again under clean names. That is what the per-module <code>/export/</code> sub-builds are for.</p>
+<p>Each sub-build is a self-contained Gradle composite (<code>includeBuild("../..")</code>) that produces its own small <code>SharedKit.framework</code> using exactly the same three-piece pattern as the umbrella. Here is <code>:kmp-a</code>'s:</p>
+
+<div class="filename">kmp-a/export/build.gradle.kts</div>
+<pre class="kts"><code>plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.skie)
+}
+
+kotlin {
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64()
+    ).forEach { iosTarget -&gt;
+        iosTarget.binaries.framework {
+            baseName = "SharedKit"
+            isStatic = false
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation("com.tadeaskriz.akni:kmp-a")
+        }
+    }
+}</code></pre>
+
+<div class="filename">kmp-a/export/src/iosMain/kotlin/Exports.A.kt</div>
+<pre class="kotlin"><code>import com.tadeaskriz.akni.C
+import com.tadeaskriz.akni.Producer
+import com.tadeaskriz.akni.UnusedPublicClassInA
+import com.tadeaskriz.akni.UnusedPublicClassInC
+
+fun __exportSymbols_A(
+    // "api" from "kmp-c"
+    unusedPublicClassInC: UnusedPublicClassInC,
+    c: C,
+
+    // public declarations in "kmp-a"
+    unusedPublicClassInA: UnusedPublicClassInA,
+    producer: Producer,
+) {}</code></pre>
+
+<div class="filename">kmp-a/export/src/iosMain/swift/Typealiases.A.swift</div>
+<pre class="swift"><code>public typealias C = Kmp_cC
+public typealias UnusedPublicClassInC = Kmp_cUnusedPublicClassInC
+
+public typealias Producer = Kmp_aProducer
+public typealias UnusedPublicClassInA = Kmp_aUnusedPublicClassInA</code></pre>
+
+<p>Two things worth noting. First, <code>Exports.A.kt</code> deliberately lists <code>C</code> and <code>UnusedPublicClassInC</code> — types from <code>:kmp-c</code>. That's because <code>:kmp-a</code> declares <code>api(project(":kmp-c"))</code>, which means <code>NativeA</code>'s Swift code is allowed to mention <code>C</code>. The exporting sub-build has to make those transitive types visible too. Second, all three sub-builds output a framework <em>named</em> <code>SharedKit.framework</code>. The Xcode project disambiguates them at the build-phase level: each Swift module's product is renamed to <code>NativeA.framework</code>, <code>NativeB.framework</code>, <code>NativeC.framework</code>.</p>
+
+<p>The composite wiring lives in a small Gradle build at the repo root:</p>
+<div class="filename">all-exports/settings.gradle.kts</div>
+<pre class="kts"><code>includeBuild("../kmp-a/export") {
+    name = "kmp-a-export"
+}
+includeBuild("../kmp-b/export") {
+    name = "kmp-b-export"
+}
+includeBuild("../kmp-c/export") {
+    name = "kmp-c-export"
+}</code></pre>
+
+<h2 id="ios-side">8. What the iOS side looks like</h2>
+<p>The whole point of the gymnastics on the Kotlin side is that the Swift side ends up boring. Here is the app's main view:</p>
+
+<div class="filename">ios/iosApp/ContentView.swift</div>
+<pre class="swift"><code>import SwiftUI
+import SharedKit
+import NativeA
+import NativeB
+import NativeC
+
+struct ContentView: View {
+    var body: some View {
+        VStack {
+            Button("Click me!") {
+                consume(c: produceC().appending(name: "(change in App)"))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding()
+    }
+}</code></pre>
+
+<p>And here is one of the native Swift modules adding an extension to a Kotlin class:</p>
+
+<div class="filename">ios/NativeC/NativeC.swift</div>
+<pre class="swift"><code>import Foundation
+@preconcurrency import SharedKit
+
+public extension C {
+    func appending(name: String) -&gt; C {
+        return C(name: self.name + name)
+    }
+}</code></pre>
+
+<p>Notice what is <em>not</em> here: no <code>Kmp_a</code> prefix anywhere, no Kotlin-flavoured names, no special incantations. The Swift code reads as if <code>C</code>, <code>Producer</code>, <code>Consumer</code> were native Swift types.</p>
+
+<h2 id="compare">9. Classic vs typealias: comparison</h2>
+<p>For contrast, here is the classic umbrella as it appears on the <code>simple</code> branch of this same repo:</p>
+
+<div class="filename">umbrella/build.gradle.kts &nbsp;<span class="pill gradle">simple branch</span></div>
+<pre class="kts"><code>kotlin {
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { iosTarget -&gt;
+        iosTarget.binaries.framework {
+            baseName = "SharedKit"
+            isStatic = false
+
+            export(project(":kmp-a"))
+            export(project(":kmp-b"))
+            export(project(":kmp-c"))
+        }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":kmp-a"))
+            api(project(":kmp-b"))
+            api(project(":kmp-c"))
+        }
+    }
+}</code></pre>
+
+<p>Three Gradle dependencies use <code>api(...)</code>, three <code>export(project(...))</code> lines list the same modules again, and that's the whole API-surface story. No <code>Exports.kt</code>, no <code>Typealiases.swift</code>, no <code>/export/</code> sub-builds.</p>
+
+<figure>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" role="img" aria-labelledby="d3-title d3-desc">
+    <title id="d3-title">Classic vs typealias approach</title>
+    <desc id="d3-desc">Two stacked panels. Top: classic umbrella with export() directives; bottom: typealias umbrella with implementation() plus Exports.kt and Typealiases.swift overlays.</desc>
+    <defs>
+      <marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+      </marker>
+    </defs>
+
+    <!-- Top panel: classic -->
+    <g font-family="ui-monospace, Menlo, monospace" font-size="12">
+      <text x="20" y="20" font-family="sans-serif" font-size="13" font-weight="bold" fill="#374151">Classic — simple branch</text>
+      <rect x="40" y="30" width="120" height="34" rx="5" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="100" y="51" text-anchor="middle">:kmp-a</text>
+      <rect x="40" y="70" width="120" height="34" rx="5" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="100" y="91" text-anchor="middle">:kmp-b</text>
+      <rect x="40" y="110" width="120" height="34" rx="5" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="100" y="131" text-anchor="middle">:kmp-c</text>
+
+      <rect x="290" y="50" width="260" height="84" rx="6" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="420" y="72" text-anchor="middle" font-weight="bold">SharedKit.framework</text>
+      <text x="420" y="92" text-anchor="middle" font-size="11" fill="#555">Producer · Consumer · C</text>
+      <text x="420" y="112" text-anchor="middle" font-size="10" fill="#555">(no collisions → no prefix)</text>
+
+      <path d="M160,47 L290,68" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+      <path d="M160,87 L290,92" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+      <path d="M160,127 L290,116" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+      <text x="205" y="35" font-size="10" fill="#555" font-family="sans-serif">api + export()</text>
+
+      <rect x="610" y="70" width="170" height="44" rx="6" fill="#dcfce7" stroke="#22c55e"/>
+      <text x="695" y="90" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#166534">Swift callers</text>
+      <text x="695" y="106" text-anchor="middle">Producer · Consumer · C</text>
+      <path d="M550,92 L610,92" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+    </g>
+
+    <line x1="20" y1="180" x2="800" y2="180" stroke="#d8d4c4" stroke-dasharray="4 4"/>
+
+    <!-- Bottom panel: typealias -->
+    <g font-family="ui-monospace, Menlo, monospace" font-size="12">
+      <text x="20" y="206" font-family="sans-serif" font-size="13" font-weight="bold" fill="#374151">Typealias — master / default branch</text>
+      <rect x="40" y="220" width="120" height="34" rx="5" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="100" y="241" text-anchor="middle">:kmp-a</text>
+      <rect x="40" y="260" width="120" height="34" rx="5" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="100" y="281" text-anchor="middle">:kmp-b</text>
+      <rect x="40" y="300" width="120" height="34" rx="5" fill="#dbeafe" stroke="#3b82f6"/>
+      <text x="100" y="321" text-anchor="middle">:kmp-c</text>
+
+      <!-- side boxes Exports.kt + Typealiases.swift -->
+      <rect x="40" y="360" width="150" height="32" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="115" y="380" text-anchor="middle">Exports.kt</text>
+      <rect x="200" y="360" width="170" height="32" rx="5" fill="#ffedd5" stroke="#f97316"/>
+      <text x="285" y="380" text-anchor="middle">Typealiases.swift</text>
+
+      <rect x="290" y="230" width="260" height="120" rx="6" fill="#fff" stroke="#9ca3af"/>
+      <text x="420" y="250" text-anchor="middle" font-weight="bold">SharedKit.framework</text>
+      <rect x="305" y="260" width="230" height="34" fill="#f3f4f6" stroke="#9ca3af"/>
+      <text x="420" y="280" text-anchor="middle" font-size="11">K/N: Kmp_aProducer ·</text>
+      <text x="420" y="290" text-anchor="middle" font-size="11">Kmp_bConsumer · Kmp_cC</text>
+      <rect x="305" y="300" width="230" height="34" fill="#ffedd5" stroke="#f97316"/>
+      <text x="420" y="320" text-anchor="middle" font-size="11" fill="#9a3412">Swift overlay (typealiases):</text>
+      <text x="420" y="334" text-anchor="middle" font-size="11">Producer · Consumer · C</text>
+
+      <path d="M160,237 L290,253" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+      <path d="M160,277 L290,283" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+      <path d="M160,317 L290,314" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+      <text x="200" y="220" font-size="10" fill="#555" font-family="sans-serif">implementation</text>
+
+      <path d="M115,360 L300,340" stroke="#f59e0b" fill="none" marker-end="url(#arrow3)"/>
+      <text x="170" y="358" font-size="10" fill="#92400e" font-family="sans-serif">names roots</text>
+      <path d="M285,360 L350,340" stroke="#f97316" fill="none" marker-end="url(#arrow3)"/>
+      <text x="270" y="358" font-size="10" fill="#9a3412" font-family="sans-serif">renames</text>
+
+      <rect x="610" y="270" width="170" height="44" rx="6" fill="#dcfce7" stroke="#22c55e"/>
+      <text x="695" y="290" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#166534">Swift callers</text>
+      <text x="695" y="306" text-anchor="middle">Producer · Consumer · C</text>
+      <path d="M550,292 L610,292" stroke="#555" fill="none" marker-end="url(#arrow3)"/>
+    </g>
+  </svg>
+  <figcaption>Diagram&nbsp;3 — Side-by-side. <strong>Top:</strong> classic <code>export()</code> umbrella — clean Swift names emerge automatically because no module names collide. <strong>Bottom:</strong> typealias umbrella — clean names emerge because <code>Exports.kt</code> roots the symbols and <code>Typealiases.swift</code> overlays the rename.</figcaption>
+</figure>
+
+<table>
+  <thead>
+    <tr>
+      <th>Aspect</th>
+      <th>Classic (<code>simple</code>)</th>
+      <th>Typealias (<code>master</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Gradle dep scope in framework producer</td><td><code>api(project(...))</code> required</td><td><code>implementation(project(...))</code> works</td></tr>
+    <tr><td><code>export(project(...))</code> directives</td><td>One per module, plus every transitive</td><td>None</td></tr>
+    <tr><td>Public Swift class names</td><td>K/N-derived from module name; prefixed on collision</td><td>Explicitly chosen via Swift <code>typealias</code></td></tr>
+    <tr><td>Files per export surface</td><td>1 (just <code>build.gradle.kts</code>)</td><td>3 (<code>build.gradle.kts</code> + <code>Exports.kt</code> + <code>Typealiases.swift</code>)</td></tr>
+    <tr><td>Per-module standalone frameworks</td><td>Declared in module's main <code>build.gradle.kts</code></td><td>Sibling <code>/export/</code> composite sub-build</td></tr>
+    <tr><td>Transitive (<code>api</code>) types in surface</td><td>Automatic via <code>export(project(...))</code></td><td>Hand-listed in <code>Exports.X.kt</code></td></tr>
+    <tr><td>Coupling Swift name → Gradle module name</td><td>Tight (rename module → flip Swift name)</td><td>Loose (typealias absorbs the rename)</td></tr>
+    <tr><td>SKIE plugin</td><td>Applied once on umbrella</td><td>Applied on umbrella <em>and</em> every <code>/export/</code></td></tr>
+    <tr><td>Build-graph complexity</td><td>Single multi-project build</td><td>Multi-project + N composite builds</td></tr>
+    <tr><td>Risk of silently dropping a class</td><td>Low (declarative on whole modules)</td><td>Medium (hand-maintained list)</td></tr>
+    <tr><td>Build/glue lines (this repo)</td><td>Baseline</td><td>~ +1200 lines</td></tr>
+    <tr class="highlight"><td>Public Swift API the app sees</td><td colspan="2" style="text-align:center">Identical clean names in both</td></tr>
+  </tbody>
+</table>
+
+<h2 id="proscons">10. Pros and cons</h2>
+<div class="two-col">
+  <div>
+    <h4>Classic umbrella</h4>
+    <p><strong>Pros</strong></p>
+    <ul>
+      <li>Minimal files — one <code>build.gradle.kts</code> per producer.</li>
+      <li>Well-trodden path; matches the JetBrains/IntelliJ tutorials.</li>
+      <li>No composite builds, no Swift-inside-Kotlin trick.</li>
+      <li>Declarative on whole modules: hard to <em>silently</em> drop a class.</li>
+    </ul>
+    <p><strong>Cons</strong></p>
+    <ul>
+      <li><code>api(...)</code> is mandatory; dependency hygiene suffers.</li>
+      <li>Transitive exports must be re-declared in every framework producer.</li>
+      <li>Swift class names are hostage to the Gradle subproject name.</li>
+      <li>No clean way to ship multiple per-module clean-name frameworks for parallel Swift wrappers.</li>
+      <li>The actual public surface is implicit; reviewing it means building the framework and reading its headers.</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Typealias-based umbrella</h4>
+    <p><strong>Pros</strong></p>
+    <ul>
+      <li><code>implementation(...)</code> works — cleaner dependency scope.</li>
+      <li>Swift class names are decoupled from Gradle module names; you can rename modules freely.</li>
+      <li>One symmetric pattern across umbrella and per-module exports.</li>
+      <li>The public surface is a single grep-able file per surface (<code>Exports.X.kt</code> + <code>Typealiases.X.swift</code>) — easy to code-review.</li>
+      <li>First-class support for per-module Swift wrapper modules (NativeA/B/C).</li>
+    </ul>
+    <p><strong>Cons</strong></p>
+    <ul>
+      <li>More files, more concepts (composite builds, Swift-in-Kotlin source set).</li>
+      <li>The <code>__exportSymbols</code> parameter list is hand-maintained — forgetting a class silently drops it from the framework.</li>
+      <li>SKIE must be applied to every framework producer.</li>
+      <li>Each <code>/export/</code> sub-build emits a framework called <code>SharedKit.framework</code>; Xcode needs product-name mapping to disambiguate.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="branches">11. Branch comparison: <code>master</code> vs <code>simple</code></h2>
+<p>The repository has two branches that demonstrate the two approaches end-to-end.</p>
+<ul>
+  <li><strong><code>master</code> / <code>claude/kmp-ios-integration-TF2bS</code></strong> — the typealias approach: per-module <code>/export/</code> sub-builds, <code>Exports.kt</code> in the umbrella, <code>Typealiases.swift</code> in the umbrella, no <code>export()</code> directives, <code>implementation</code> dependencies.</li>
+  <li><strong><code>simple</code></strong> — the classic umbrella: <code>export(project(...))</code> directives, <code>api</code> dependencies, no per-module <code>/export/</code> sub-builds, no <code>Exports.kt</code>, no <code>Typealiases.swift</code>.</li>
+</ul>
+
+<blockquote class="tip">
+  <p><strong>The single most important observation:</strong> the Swift application code (<code>ContentView.swift</code>, <code>NativeA.swift</code>, <code>NativeB.swift</code>, <code>NativeC.swift</code>) is <strong>byte-identical</strong> between the two branches. The whole restructuring happens below the user-visible API line. That is exactly the value proposition of the typealias approach: it lets the build evolve underneath without rewriting the iOS app.</p>
+</blockquote>
+
+<p>The diff stat from <code>git diff master..origin/simple --stat</code> reports roughly <strong>+136 / −1328 lines</strong>. The <code>simple</code> branch is dramatically smaller: it deletes all three <code>/export/</code> directories (each carries its own Gradle wrapper, ~300 lines per module), removes both <code>Exports.kt</code> and <code>Typealiases.swift</code> from the umbrella, and adds <code>export()</code> directives plus <code>api()</code> deps in their place.</p>
+
+<blockquote class="warn">
+  <p><strong>Caveat — why does the <code>simple</code> branch happen to show unprefixed names?</strong> In <code>simple</code>, none of the three module's public classes have name collisions across modules, so Kotlin/Native's auto-resolution emits <code>Producer</code>, <code>Consumer</code>, <code>C</code> directly with no prefix. Add a fourth module that also defines a class called <code>Producer</code> and the prefixes immediately appear — and the Swift app code would start needing changes. The typealias approach makes that decoupling permanent.</p>
+</blockquote>
+
+<figure>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" role="img" aria-labelledby="d4-title d4-desc">
+    <title id="d4-title">File presence matrix between master and simple branches</title>
+    <desc id="d4-desc">Table comparing which files exist on the master and simple branches, with the iOS app code highlighted as identical on both.</desc>
+    <g font-family="ui-monospace, Menlo, monospace" font-size="12">
+      <rect x="20" y="20" width="780" height="34" fill="#f0eee6" stroke="#d8d4c4"/>
+      <text x="40" y="42" font-weight="bold">File / directory</text>
+      <text x="500" y="42" font-weight="bold" text-anchor="middle">master</text>
+      <text x="680" y="42" font-weight="bold" text-anchor="middle">simple</text>
+
+      <g font-family="ui-monospace, Menlo, monospace" font-size="12">
+        <rect x="20" y="54" width="780" height="30" fill="#fff" stroke="#d8d4c4"/>
+        <text x="40" y="73">umbrella/build.gradle.kts</text>
+        <text x="500" y="73" text-anchor="middle">✓ implementation()</text>
+        <text x="680" y="73" text-anchor="middle">✓ api() + export()</text>
+
+        <rect x="20" y="84" width="780" height="30" fill="#f5f3eb" stroke="#d8d4c4"/>
+        <text x="40" y="103">umbrella/.../Exports.kt</text>
+        <text x="500" y="103" text-anchor="middle" fill="#22c55e">✓</text>
+        <text x="680" y="103" text-anchor="middle" fill="#9ca3af">—</text>
+
+        <rect x="20" y="114" width="780" height="30" fill="#fff" stroke="#d8d4c4"/>
+        <text x="40" y="133">umbrella/.../Typealiases.swift</text>
+        <text x="500" y="133" text-anchor="middle" fill="#22c55e">✓</text>
+        <text x="680" y="133" text-anchor="middle" fill="#9ca3af">—</text>
+
+        <rect x="20" y="144" width="780" height="30" fill="#f5f3eb" stroke="#d8d4c4"/>
+        <text x="40" y="163">kmp-{a,b,c}/export/ (whole subdir)</text>
+        <text x="500" y="163" text-anchor="middle" fill="#22c55e">✓</text>
+        <text x="680" y="163" text-anchor="middle" fill="#9ca3af">—</text>
+
+        <rect x="20" y="174" width="780" height="30" fill="#fff" stroke="#d8d4c4"/>
+        <text x="40" y="193">kmp-{a,b}/build.gradle.kts framework + export(kmp-c)</text>
+        <text x="500" y="193" text-anchor="middle" fill="#9ca3af">—</text>
+        <text x="680" y="193" text-anchor="middle" fill="#22c55e">✓</text>
+
+        <rect x="20" y="204" width="780" height="30" fill="#f5f3eb" stroke="#d8d4c4"/>
+        <text x="40" y="223">kmp-c/build.gradle.kts framework block</text>
+        <text x="500" y="223" text-anchor="middle" fill="#9ca3af">—</text>
+        <text x="680" y="223" text-anchor="middle" fill="#22c55e">✓</text>
+
+        <rect x="20" y="234" width="780" height="34" fill="#ecfdf5" stroke="#22c55e"/>
+        <text x="40" y="255" font-weight="bold">ios/**/*.swift  (iOS app code)</text>
+        <text x="500" y="255" text-anchor="middle" fill="#166534" font-weight="bold">✓</text>
+        <text x="680" y="255" text-anchor="middle" fill="#166534" font-weight="bold">✓ (identical)</text>
+      </g>
+
+      <text x="20" y="300" font-family="sans-serif" font-size="11" fill="#555">Diff stat: master → simple ≈ +136 / −1328 lines (mostly per-module export sub-builds + their Gradle wrappers).</text>
+    </g>
+  </svg>
+  <figcaption>Diagram&nbsp;4 — File presence matrix. The <code>simple</code> branch removes the per-module export sub-builds and the umbrella's <code>Exports.kt</code>/<code>Typealiases.swift</code>; the iOS app code stays identical.</figcaption>
+</figure>
+
+<h2 id="skie">12. Without SKIE? And what about Swift Export?</h2>
+
+<h3>Does this work without SKIE?</h3>
+<p>The approach has two halves; they don't depend on SKIE equally.</p>
+<ul>
+  <li><strong>The <code>__exportSymbols(...)</code> trick is pure Kotlin/Native.</strong> Any K/N build will keep types referenced from a publicly visible top-level Kotlin function alive in the framework — SKIE is not required for that half.</li>
+  <li><strong>The Swift <code>typealias</code> files are the SKIE-specific half.</strong> Stock K/N does <em>not</em> scan <code>iosMain/swift/*.swift</code> and compile those files into the produced framework's Swift module. SKIE is what makes that work.</li>
+</ul>
+<p>Without SKIE, you still get the export-discipline benefit (one place per module listing what's exposed), but the renaming layer has to live somewhere else. Three options, in rough order of preference:</p>
+<ol>
+  <li><strong>Separate Swift wrapper framework / SPM package.</strong> Create a small Swift-only target that imports the K/N framework and does the <code>public typealias Producer = Kmp_aProducer</code> work there. The iOS app imports the wrapper instead of (or in addition to) the K/N framework. This is the most common pre-SKIE pattern and has the advantage that the wrapper is a normal Swift module with normal tooling.</li>
+  <li><strong>Xcode build phase that injects Swift sources</strong> into the produced <code>.framework</code> after Gradle assembles it. Brittle; coupled to Xcode internals; not recommended.</li>
+  <li><strong>Live with the <code>Kmp_*</code> names</strong> in app code. Simplest path, but it defeats the point of the approach: the iOS code is now coupled to Gradle module names.</li>
+</ol>
+<p>It's worth saying that SKIE provides quite a lot beyond the typealias compilation: sealed-class bridging, suspend-function bridging, default arguments, flow bridging. The Swift overlay is one of several reasons people adopt SKIE, not the only one. If you remove SKIE you also lose those.</p>
+
+<h3>Migrating to Swift Export</h3>
+<p>JetBrains' Swift Export (experimental in Kotlin 2.x) generates real Swift types from Kotlin, bypassing the Objective-C bridge altogether. Two pieces of this pattern react to that change:</p>
+<ul>
+  <li><strong><code>Typealiases.swift</code> becomes obsolete.</strong> Swift Export emits clean Swift names directly — there is no <code>Kmp_</code> prefix because there is no ObjC bridge to do the mangling. You can delete the Swift overlay files outright.</li>
+  <li><strong><code>Exports.kt</code> becomes partly obsolete.</strong> Swift Export has its own configuration for declaring which Kotlin declarations to export (today via a <code>kotlin { swiftExport { ... } }</code> Gradle block). The <em>discipline</em> of an explicit, reviewable export surface carries over; the place where you express it shifts from a Kotlin source file to the Gradle DSL.</li>
+  <li><strong>The per-module <code>/export/</code> composite sub-builds remain useful.</strong> The reason for splitting per-module Swift modules — so you can organise Swift extensions on Kotlin types by feature — is independent of which Swift-bridge backend you use.</li>
+</ul>
+
+<blockquote class="tip">
+  <p><strong>Practical recommendation</strong> if you are on SKIE today and plan to move to Swift Export: keep the modular structure (umbrella + per-module exports), keep the export-discipline mindset, but be ready to delete the <code>Typealiases.swift</code> files and convert each <code>Exports.X.kt</code> into a <code>swiftExport { ... }</code> Gradle block when Swift Export stabilises. The current setup is a good staging ground precisely because it already treats the public Swift API as an explicit, reviewable artefact.</p>
+</blockquote>
+
+<h2 id="migration">13. Migration path: classic → typealias</h2>
+<p>Starting state = the <code>simple</code>-branch shape. Target state = the <code>master</code>-branch shape. Order matters — at several intermediate steps, the iOS app will fail to build, which is informative; do them in this order to keep the failure mode obvious.</p>
+<ol>
+  <li><strong>Inventory the public surface.</strong> Run your existing framework task (<code>./gradlew :umbrella:linkPodReleaseFrameworkIosArm64</code> or equivalent) and capture the list of Swift class names from the resulting <code>.framework/Headers/</code>. Include the types reachable via <code>api(...)</code> transitive dependencies. This is your baseline.</li>
+  <li><strong>Add SKIE</strong> (if not already): <code>alias(libs.plugins.skie)</code> in the umbrella's <code>build.gradle.kts</code>. Required so the <code>iosMain/swift/*.swift</code> files in the next steps are picked up by the build.</li>
+  <li><strong>Create <code>umbrella/src/iosMain/kotlin/Exports.kt</code></strong> — a <code>fun __exportSymbols(...) {}</code> whose parameters mention every class from step&nbsp;1. Build to confirm K/N picks the function up.</li>
+  <li><strong>Create <code>umbrella/src/iosMain/swift/Typealiases.swift</code></strong> — one <code>public typealias ShortName = Kmp_xShortName</code> per class. The prefix is K/N's auto-generated form: lowercased Gradle subproject name (with <code>-</code> replaced by <code>_</code>), then the class name. Verify by inspecting the framework's generated headers after step&nbsp;3.</li>
+  <li><strong>Switch umbrella dependencies to <code>implementation(...)</code></strong> — replace each <code>api(project(":kmp-x"))</code> in <code>umbrella/build.gradle.kts</code>.</li>
+  <li><strong>Remove the <code>export(project(...))</code> lines</strong> from the umbrella's <code>binaries.framework { ... }</code> block.</li>
+  <li><strong>Build and smoke-test.</strong> Confirm Swift callers still see <code>Producer</code>, <code>Consumer</code>, <code>C</code>. Diff the new headers against the step-1 baseline — anything missing means you forgot to list a class in <code>Exports.kt</code>/<code>Typealiases.swift</code>; anything extra is public surface you were leaking before (decide whether to keep or drop).</li>
+  <li><strong>Remove standalone framework declarations</strong> from each KMP module's main <code>build.gradle.kts</code>. The <code>binaries.framework { ... export(...) }</code> blocks inside <code>kmp-a/build.gradle.kts</code> etc. — the umbrella is now the only producer of the umbrella framework.</li>
+  <li><em>(Optional — only if you want per-module Swift wrapper modules in Xcode.)</em> For each module:
+    <ul>
+      <li>Create <code>kmp-X/export/build.gradle.kts</code> applying KMP + SKIE, declaring <code>binaries.framework { baseName = "SharedKit" }</code> and <code>implementation("group:kmp-X")</code>.</li>
+      <li>Create <code>kmp-X/export/settings.gradle.kts</code> with <code>includeBuild("../..")</code>.</li>
+      <li>Add <code>Exports.X.kt</code> + <code>Typealiases.X.swift</code> mirroring the umbrella pattern, listing the module's own classes plus its <code>api</code> transitive types.</li>
+      <li>Wire all per-module export sub-builds into a single composite via <code>all-exports/settings.gradle.kts</code> (<code>includeBuild("../kmp-X/export")</code> per sub-build).</li>
+    </ul>
+  </li>
+  <li><strong>Update Xcode.</strong> The umbrella framework path is unchanged. For per-module Swift frameworks, point Xcode's External Build (or the <code>gradle assembleSharedKitReleaseFrameworkIos*</code> invocation) at each composite, and rename each product to <code>NativeA.framework</code> etc. via Xcode's product-name setting — every Gradle sub-build still names its output <code>SharedKit.framework</code> internally.</li>
+  <li><strong>Verify deletions.</strong> By the end you should have no <code>export(project(...))</code> calls in <code>umbrella</code>, no <code>api(...)</code> deps in <code>umbrella</code>, and no standalone <code>binaries.framework { ... }</code> blocks inside the individual <code>kmp-{a,b,c}/build.gradle.kts</code> files.</li>
+  <li><strong>Document the discipline.</strong> Add a README note that adding a public class requires updating <code>Exports.X.kt</code> and <code>Typealiases.X.swift</code>. Consider adding code-owner rules on those two file types so the API surface becomes a reviewable artefact.</li>
+</ol>
+
+<h2 id="pitfalls">14. Pitfalls &amp; FAQ</h2>
+
+<blockquote class="note">
+  <p><strong>Why isn't <code>Exports.kt</code>'s function optimized away?</strong> Because it's a publicly visible top-level Kotlin function in <code>iosMain</code>, the K/N compiler treats it as a root of the Objective-C bridge. The body is empty and never called at runtime, but its signature is part of the framework's public API surface, so the linker keeps it — and therefore keeps the types in its signature.</p>
+</blockquote>
+
+<blockquote class="note">
+  <p><strong>Why the double underscore in <code>__exportSymbols</code>?</strong> Convention for compiler-internal scaffolding. The name signals "this exists for the build, don't call it from real code".</p>
+</blockquote>
+
+<blockquote class="note">
+  <p><strong>Why <code>@preconcurrency import SharedKit</code> in <code>NativeC.swift</code>?</strong> Kotlin/Native frameworks aren't <code>Sendable</code>-annotated; under Swift 6's strict concurrency model the compiler would emit warnings. <code>@preconcurrency</code> suppresses them while you wait for Kotlin to ship Sendable bridging.</p>
+</blockquote>
+
+<blockquote class="warn">
+  <p><strong>Why does the Swift file live inside a Kotlin source set (<code>iosMain/swift/</code>)?</strong> SKIE-specific source-set scanning. This is <em>not</em> stock KMP DSL — it depends on SKIE's behaviour and may shift as SKIE evolves. If you upgrade SKIE, re-check that the file is still picked up.</p>
+</blockquote>
+
+<blockquote class="warn">
+  <p><strong>Won't unused public classes (<code>UnusedPublicClassInA</code>) get stripped?</strong> Yes — that's exactly why <code>Exports.A.kt</code> lists them explicitly. If a class is part of your public API but isn't referenced by your own framework code, you have to name it in the export function or the linker will drop it. This is the "silent drop" risk the typealias approach introduces.</p>
+</blockquote>
+
+<h2 id="choose">15. When to choose which</h2>
+<p>Stay on the classic umbrella approach if your shared code lives in one or two Kotlin modules, you don't need parallel Swift wrapper modules in Xcode, and you're comfortable with whatever Swift class names Kotlin/Native happens to produce. The classic pattern is shorter, simpler, and matches the tutorials.</p>
+<p>Move to the typealias approach once one of these is true: (a) you have multiple feature modules and care about not coupling Swift names to Gradle module names; (b) you want to enforce strict, reviewable control over the public API surface visible to iOS; (c) you want to ship per-feature Swift wrapper modules with clean APIs. The added boilerplate buys you decoupling and explicit intent — both useful insurance once the project has more than one developer touching the iOS surface.</p>
+
+<hr>
+<p style="font-size: 0.85em; color: var(--muted);">Source repository: <code>better-than-rocket-science/advancedkotlinnativeintegration</code>. Default branch: <code>master</code> / <code>claude/kmp-ios-integration-TF2bS</code>. Baseline branch: <code>simple</code>. Built around a talk by Tadeáš Kříž on "Advanced Kotlin Native Integration".</p>
+
+</body>
+</html>
